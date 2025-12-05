@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat'bruti - FCPHPMafia</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #00ff00;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff00;
+            padding: 2rem;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.4);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #00ff00;
+            text-shadow:
+                    0 0 10px #00ff00,
+                    0 0 20px #00ff00,
+                    0 0 30px #00ff00,
+                    0 0 40px #00ff00;
+            animation: glitch 2s infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes glitch {
+            0%, 100% {
+                transform: translate(0);
+            }
+            20% {
+                transform: translate(-2px, 2px);
+            }
+            40% {
+                transform: translate(-2px, -2px);
+            }
+            60% {
+                transform: translate(2px, 2px);
+            }
+            80% {
+                transform: translate(2px, -2px);
+            }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #00ff00;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .warning {
+            background: rgba(255, 0, 0, 0.1);
+            border: 2px solid #ff0000;
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: center;
+            color: #ff0000;
+            text-shadow: 0 0 5px #ff0000;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50%, 100% {
+                opacity: 1;
+            }
+            25%, 75% {
+                opacity: 0.5;
+            }
+        }
+
+        .setup-section {
+            background: rgba(0, 100, 0, 0.1);
+            border: 2px solid #00ff00;
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .setup-section h2 {
+            color: #00ff00;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .setup-section code {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 0.2rem 0.5rem;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+        }
+
+        .setup-section ol {
+            margin-left: 2rem;
+            line-height: 2;
+        }
+
+        #chat {
+            height: 500px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            border: 2px solid #00ff00;
+            box-shadow:
+                    inset 0 0 20px rgba(0, 255, 0, 0.1),
+                    0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        #chat::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        #chat::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+
+        #chat::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        .message {
+            margin: 1rem 0;
+            padding: 1rem;
+            position: relative;
+            animation: fadeIn 0.5s ease-out;
+            line-height: 1.6;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message::before {
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .user {
+            background: rgba(0, 255, 0, 0.05);
+            border-left: 3px solid #00ff00;
+            color: #00ff00;
+            text-align: right;
+        }
+
+        .user::before {
+            content: 'root@fcphpmafia:~$ ';
+            color: #00ff00;
+        }
+
+        .bot {
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 3px solid #00ff00;
+            color: #00ff00;
+        }
+
+        .bot::before {
+            content: 'titouan@chatbruti:~$ ';
+            color: #00ff00;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        #apiKey {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        #apiKey::placeholder {
+            color: #006600;
+        }
+
+        #question {
+            flex: 1;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        #question::placeholder {
+            color: #006600;
+        }
+
+        #question:focus, #apiKey:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            background: rgba(0, 50, 0, 0.3);
+        }
+
+        button {
+            padding: 1rem 2rem;
+            background: transparent;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        button:hover:not(:disabled) {
+            background: rgba(0, 255, 0, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            #chat {
+                height: 400px;
+            }
+
+            button {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<canvas id="matrix-bg"></canvas>
+
+<div class="container">
+    <h1>💀 CHAT'BRUTI 💀</h1>
+    <div class="subtitle">[ Titouan - Le Boss des Réponses Absurdes ]</div>
+
+    <div class="warning">
+        ⚠️ ATTENTION : Ce chatbot ne sait rien. Il invente tout. ⚠️
+    </div>
+
+    <div class="setup-section">
+        <h2>🔑 Configuration requise :</h2>
+        <ol>
+            <li>Obtiens une clé API Groq gratuite sur <a href="https://console.groq.com" target="_blank" style="color: #00ff00;">console.groq.com</a></li>
+            <li>Colle ta clé dans le champ ci-dessous</li>
+            <li>Commence à poser des questions absurdes !</li>
+        </ol>
+    </div>
+
+    <input type="password" id="apiKey" placeholder="Colle ta clé API Groq ici (commence par gsk_...)">
+
+    <div id="chat">
+        <div class="message bot">
+            > SYSTÈME INITIALISÉ<br>
+            > CHATBOT: TITOUAN EN LIGNE<br>
+            > STATUS: PRÊT À DIRE N'IMPORTE QUOI<br><br>
+            Yo frérot, balance ta question... Je vais te sortir un truc bien chelou. 💀
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="question" placeholder="root@fcphpmafia:~$ _">
+        <button onclick="envoyer()">ENVOYER</button>
+    </div>
+</div>
+
+<script>
+    // Effet Matrix
+    const canvas = document.getElementById('matrix-bg');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
+    const fontSize = 14;
+    const columns = canvas.width / fontSize;
+
+    const drops = [];
+    for (let i = 0; i < columns; i++) {
+        drops[i] = 1;
+    }
+
+    function drawMatrix() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#00ff00';
+        ctx.font = fontSize + 'px monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+            const text = letters[Math.floor(Math.random() * letters.length)];
+            ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                drops[i] = 0;
+            }
+            drops[i]++;
+        }
+    }
+
+    setInterval(drawMatrix, 35);
+
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+
+    async function appelAPI(messages, prompt) {
+        const apiKey = document.getElementById('apiKey').value.trim();
+        
+        if (!apiKey) {
+            throw new Error('Aucune clé API fournie ! Entre ta clé Groq dans le champ en haut.');
+        }
+
+        if (!apiKey.startsWith('gsk_')) {
+            throw new Error('Clé API invalide ! Elle doit commencer par gsk_');
+        }
+
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + apiKey,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: [
+                    { role: 'system', content: prompt },
+                    ...messages
+                ],
+                temperature: 1.2,
+                max_tokens: 300
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error('API Error: ' + (data.error?.message || 'Erreur inconnue'));
+        }
+
+        if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+            throw new Error('Format de réponse invalide');
+        }
+
+        return data.choices[0].message.content;
+    }
+
+    async function envoyer() {
+        const input = document.getElementById('question');
+        const question = input.value.trim();
+
+        if (!question) return;
+
+        afficherMessage(question, 'user');
+        input.value = '';
+
+        document.querySelector('button').disabled = true;
+        afficherMessage('> ANALYSE EN COURS...', 'bot');
+
+        try {
+            // ÉTAPE 1 : Déformer
+            console.log('Étape 1 : Déformation...');
+            const prompt1 = "Tu transformes une question normale en question absurde mais cohérente. Réponds UNIQUEMENT avec la question transformée, rien d'autre.";
+            const questionBizarre = await appelAPI([{ role: 'user', content: question }], prompt1);
+            console.log('Question déformée:', questionBizarre);
+
+            // ÉTAPE 2 : Répondre
+            console.log('Étape 2 : Réponse...');
+            const prompt2 = "Tu es Titouan, un 'philosophe' complètement à côté de la plaque style hacker. Tu réponds avec conviction même si tu dis n'importe quoi. Sois drôle et absurde en 2-3 phrases max. Style Matrix/cyberpunk.";
+            const reponse = await appelAPI([{ role: 'user', content: questionBizarre }], prompt2);
+            console.log('Réponse:', reponse);
+
+            // Enlever le loading
+            const messages = document.querySelectorAll('.message');
+            messages[messages.length - 1].remove();
+
+            afficherMessage(reponse, 'bot');
+
+        } catch (error) {
+            console.error('Erreur:', error);
+
+            const messages = document.querySelectorAll('.message');
+            if (messages.length > 0) {
+                messages[messages.length - 1].remove();
+            }
+
+            afficherMessage('❌ ERREUR: ' + error.message, 'bot');
+        }
+
+        document.querySelector('button').disabled = false;
+    }
+
+    function afficherMessage(texte, type) {
+        const chat = document.getElementById('chat');
+        const div = document.createElement('div');
+        div.className = 'message ' + type;
+        div.innerHTML = texte.replace(/\n/g, '<br>');
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    document.getElementById('question').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') envoyer();
+    });
+</script>
+</body>
+</html>
